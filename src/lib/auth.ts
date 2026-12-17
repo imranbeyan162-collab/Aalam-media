@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { verifyPassword } from './password.mjs';
+import { AdminAccount, findAccountById, findAccountByUsername, listAccounts } from './accounts';
 import { AdminRole, AdminSession } from './types';
 
 const COOKIE_NAME = 'aalam_session';
@@ -12,46 +13,28 @@ const MIN_SECRET_LENGTH = 32;
 // Checked when the username is unknown, so a wrong username takes as long as a wrong password.
 const DUMMY_HASH = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
 
-interface AdminAccount {
-  username: string;
-  passwordHash: string;
-  role: AdminRole;
-}
-
-// Accounts come from environment variables (see README) until they move to the database.
-function getAccounts(): AdminAccount[] {
-  const accounts: AdminAccount[] = [
-    {
-      username: process.env.ADMIN_CEO_USERNAME || '',
-      passwordHash: process.env.ADMIN_CEO_PASSWORD_HASH || '',
-      role: 'SUPER_ADMIN'
-    },
-    {
-      username: process.env.ADMIN_EDITOR_USERNAME || '',
-      passwordHash: process.env.ADMIN_EDITOR_PASSWORD_HASH || '',
-      role: 'ISLAMIC_EDUCATION_ADMIN'
-    }
-  ];
-  return accounts.filter(a => a.username && a.passwordHash);
-}
-
 function getSecret(): string | null {
   const secret = process.env.ADMIN_SESSION_SECRET || '';
   return secret.length >= MIN_SECRET_LENGTH ? secret : null;
 }
 
-export function isLoginConfigured(): boolean {
-  return getSecret() !== null && getAccounts().length > 0;
+export async function isLoginConfigured(): Promise<boolean> {
+  return getSecret() !== null && (await listAccounts()).length > 0;
 }
 
 export async function checkLogin(username: string, password: string): Promise<AdminAccount | null> {
-  const wanted = username.trim().toLowerCase();
-  const account = getAccounts().find(a => a.username.toLowerCase() === wanted);
+  const account = await findAccountByUsername(username);
   const passwordMatches = await verifyPassword(password, account?.passwordHash || DUMMY_HASH);
   return account && passwordMatches ? account : null;
 }
 
-// The password hash is part of the signature, so changing a password ends that account's sessions.
+/** Re-checks the password of someone already logged in, before a login change. */
+export async function checkPassword(account: AdminAccount, password: string): Promise<boolean> {
+  return verifyPassword(password, account.passwordHash);
+}
+
+// The username and password hash are part of the signature, so changing either one ends
+// that account's sessions on every phone and computer.
 function sign(payload: string, account: AdminAccount, secret: string): string {
   return createHmac('sha256', secret)
     .update(`${payload}\n${account.username}\n${account.passwordHash}`)
@@ -63,7 +46,7 @@ export async function startSession(account: AdminAccount): Promise<void> {
   if (!secret) throw new Error('ADMIN_SESSION_SECRET is missing or too short');
 
   const expiresAt = Date.now() + SESSION_SECONDS * 1000;
-  const payload = `${account.role}.${expiresAt}`;
+  const payload = `${account.id}.${expiresAt}`;
   const cookieStore = await cookies();
   cookieStore.set(COOKIE_NAME, `${payload}.${sign(payload, account, secret)}`, {
     httpOnly: true,
@@ -79,23 +62,32 @@ export async function endSession(): Promise<void> {
   cookieStore.delete(COOKIE_NAME);
 }
 
-export async function getSession(): Promise<AdminSession | null> {
+/** The logged-in account, re-read from storage so a changed login is seen at once. */
+export async function getSessionAccount(): Promise<{ account: AdminAccount; expiresAt: number } | null> {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   const secret = getSecret();
   if (!token || !secret) return null;
 
-  const [role, expiresText, signature] = token.split('.');
-  const account = getAccounts().find(a => a.role === role);
-  if (!account || !expiresText || !signature) return null;
-
-  const expected = Buffer.from(sign(`${role}.${expiresText}`, account, secret));
-  const received = Buffer.from(signature);
-  if (expected.length !== received.length || !timingSafeEqual(expected, received)) return null;
-
+  const [accountId, expiresText, signature] = token.split('.');
+  if (!accountId || !expiresText || !signature) return null;
   const expiresAt = Number(expiresText);
   if (!(expiresAt > Date.now())) return null;
 
-  return { username: account.username, role: account.role, expiresAt };
+  const account = await findAccountById(accountId);
+  if (!account) return null;
+
+  const expected = Buffer.from(sign(`${accountId}.${expiresText}`, account, secret));
+  const received = Buffer.from(signature);
+  if (expected.length !== received.length || !timingSafeEqual(expected, received)) return null;
+
+  return { account, expiresAt };
+}
+
+export async function getSession(): Promise<AdminSession | null> {
+  const found = await getSessionAccount();
+  if (!found) return null;
+  const { account, expiresAt } = found;
+  return { accountId: account.id, username: account.username, role: account.role, expiresAt };
 }
 
 /** Call first in every protected API handler: `const denied = await denyUnless('SUPER_ADMIN'); if (denied) return denied;` */

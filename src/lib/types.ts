@@ -16,10 +16,21 @@ export type UserRole =
 // Roles that can actually log in today.
 export type AdminRole = Extract<UserRole, 'SUPER_ADMIN' | 'ISLAMIC_EDUCATION_ADMIN'>;
 
+// One login per role for now: the CEO and the Islamic editor.
+export type AdminAccountId = 'ceo' | 'editor';
+
 export interface AdminSession {
+  accountId: AdminAccountId;
   username: string;
   role: AdminRole;
   expiresAt: number;
+}
+
+// What the "My login" page receives. Never includes password hashes.
+export interface AdminAccountSummary {
+  id: AdminAccountId;
+  role: AdminRole;
+  username: string;
 }
 
 export interface ImageSlotMeta {

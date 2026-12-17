@@ -15,11 +15,17 @@ Official news, Islamic education, and multimedia platform built for **Aalam Medi
 
 The newsroom at `/admin` has two logins: the CEO (everything) and the Islamic editor (only `/admin/education`). The server checks the role on every admin request. With no logins set up, nobody can log in.
 
+**First setup**
 1. Run `node scripts/create-admin-logins.mjs` and choose two usernames and two new passwords. They are saved in `.env.local`, which Git ignores; passwords are stored only as hashes.
 2. Add the five `ADMIN_...` lines from `.env.local` to the hosting environment variables (on Vercel: Project Settings, Environment Variables).
-3. Redeploy.
+3. Connect a database: in Vercel, open the project's Storage tab and create a Neon Postgres database for this project. Vercel adds `DATABASE_URL`.
+4. Redeploy.
 
-To change a login, run the script again and repeat steps 2 and 3. Everyone is then logged out.
+**Changing a login.** Each person logs in and opens *Seensa Koo (My Login)* to change their own username or password. The CEO can also change the Islamic editor's login there. A changed login is logged out everywhere else.
+
+With a database connected, the two logins from step 1 are copied into it the first time the site starts. After that the database decides, and editing the `ADMIN_` username and password settings has no effect. Without a database, logins come from those settings and can only be changed by repeating steps 1, 2 and 4.
+
+**Forgotten password.** Run `node scripts/reset-admin-login.mjs`. It prints one SQL command; paste it into the database's SQL editor (Vercel: Storage, the database, Open in Neon, SQL Editor) and run it.
 
 ---
 

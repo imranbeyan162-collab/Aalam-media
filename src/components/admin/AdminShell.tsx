@@ -15,11 +15,14 @@ import {
   Shield,
   ArrowLeft,
   LogOut,
-  BookOpen
+  BookOpen,
+  KeyRound
 } from 'lucide-react';
 import { AdminSession } from '@/lib/types';
 
 const EDUCATION_PATH = '/admin/education';
+const ACCOUNT_PATH = '/admin/account';
+const MY_LOGIN = { label: 'Seensa Koo (My Login)', href: ACCOUNT_PATH, icon: KeyRound };
 
 const CEO_NAV = [
   { label: 'Overview', href: '/admin', icon: LayoutDashboard },
@@ -30,11 +33,13 @@ const CEO_NAV = [
   { label: 'Members', href: '/admin/members', icon: Users },
   { label: 'Advertisements', href: '/admin/ads', icon: Megaphone },
   { label: 'Error Reports', href: '/admin/errors', icon: AlertTriangle },
-  { label: 'Newsletter', href: '/admin/newsletter', icon: Mail }
+  { label: 'Newsletter', href: '/admin/newsletter', icon: Mail },
+  MY_LOGIN
 ];
 
 const EDITOR_NAV = [
-  { label: 'Barnoota Islaamaa (Islamic Education)', href: EDUCATION_PATH, icon: BookOpen }
+  { label: 'Barnoota Islaamaa (Islamic Education)', href: EDUCATION_PATH, icon: BookOpen },
+  MY_LOGIN
 ];
 
 interface AdminShellProps {
@@ -46,7 +51,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const isEditor = session.role === 'ISLAMIC_EDUCATION_ADMIN';
-  const isOutsideSection = isEditor && pathname !== EDUCATION_PATH;
+  const isOutsideSection = isEditor && !EDITOR_NAV.some(item => item.href === pathname);
   const navItems = isEditor ? EDITOR_NAV : CEO_NAV;
 
   useEffect(() => {
