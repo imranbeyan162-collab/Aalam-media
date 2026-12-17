@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb, persistDb } from '@/lib/db';
+import { denyUnless, getSession } from '@/lib/auth';
 import { EducationLesson, EducationSector } from '@/lib/types';
 import { initialEducationLessons } from '@/lib/data/seed';
 
@@ -23,7 +24,10 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const sector = searchParams.get('sector');
 
-    let lessons = db.educationLessons;
+    const session = await getSession();
+    let lessons = session
+      ? db.educationLessons
+      : db.educationLessons.filter(l => l.published !== false);
     if (sector && sector !== 'all') {
       lessons = lessons.filter(l => l.sector === sector);
     }
@@ -35,6 +39,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN', 'ISLAMIC_EDUCATION_ADMIN');
+  if (denied) return denied;
+
   try {
     const db = getDb();
     if (!db.educationLessons) {
@@ -75,6 +82,9 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN', 'ISLAMIC_EDUCATION_ADMIN');
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
@@ -95,6 +105,9 @@ export async function DELETE(req: Request) {
 }
 
 export async function PUT(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN', 'ISLAMIC_EDUCATION_ADMIN');
+  if (denied) return denied;
+
   try {
     const db = getDb();
     if (!db.educationLessons) {

@@ -13,6 +13,15 @@ export type UserRole =
   | 'ADVERTISEMENT_MANAGER'
   | 'ANALYST';
 
+// Roles that can actually log in today.
+export type AdminRole = Extract<UserRole, 'SUPER_ADMIN' | 'ISLAMIC_EDUCATION_ADMIN'>;
+
+export interface AdminSession {
+  username: string;
+  role: AdminRole;
+  expiresAt: number;
+}
+
 export interface ImageSlotMeta {
   url?: string;
   alt: string;

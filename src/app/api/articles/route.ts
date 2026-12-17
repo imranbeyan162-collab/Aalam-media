@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server';
 import { getDb, persistDb } from '@/lib/db';
+import { denyUnless, getSession } from '@/lib/auth';
 
 export async function GET() {
   const db = getDb();
-  return NextResponse.json(db.articles);
+  const session = await getSession();
+  const articles = session?.role === 'SUPER_ADMIN'
+    ? db.articles
+    : db.articles.filter(a => a.status === 'PUBLISHED');
+  return NextResponse.json(articles);
 }
 
 export async function POST(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN');
+  if (denied) return denied;
+
   const db = getDb();
   const body = await req.json();
 
@@ -46,6 +54,9 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN');
+  if (denied) return denied;
+
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
   if (!id) {

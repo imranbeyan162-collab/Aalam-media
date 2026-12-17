@@ -11,6 +11,18 @@ Official news, Islamic education, and multimedia platform built for **Aalam Medi
 
 ---
 
+## Admin logins
+
+The newsroom at `/admin` has two logins: the CEO (everything) and the Islamic editor (only `/admin/education`). The server checks the role on every admin request. With no logins set up, nobody can log in.
+
+1. Run `node scripts/create-admin-logins.mjs` and choose two usernames and two new passwords. They are saved in `.env.local`, which Git ignores; passwords are stored only as hashes.
+2. Add the five `ADMIN_...` lines from `.env.local` to the hosting environment variables (on Vercel: Project Settings, Environment Variables).
+3. Redeploy.
+
+To change a login, run the script again and repeat steps 2 and 3. Everyone is then logged out.
+
+---
+
 ## Key Implemented Features
 
 1. **Trilingual & Full RTL Engine**:
@@ -50,7 +62,7 @@ Official news, Islamic education, and multimedia platform built for **Aalam Medi
    - `/member`: Registration form with admin-editable membership tiers (Regular, Volunteer, Contributor, Supporting, Professional)
    - `/support`: Explaining funding needs, strictly displaying the verified *"Payment details coming soon"* placeholder banner with no invented bank details
 6. **Newsroom Admin Panel (`/admin`)**:
-   - Role switcher simulating granular permissions (Super Admin, CEO/Owner, Editor-in-Chief, Editor, Reporter, Media, etc.)
+   - Two server-checked roles: CEO (full access) and Islamic editor (education lessons only)
    - Editorial workflow: Reporter &rarr; Draft &rarr; Editor Review &rarr; Correction &rarr; Publish
    - Breaking News Ticker toggle & headline manager
    - Member management with search, status toggles, and CSV export

@@ -32,9 +32,7 @@ export interface DatabaseSchema {
   comments: CommentItem[];
   subscribers: { email: string; date: string }[];
   mediaUploads: MediaItem[];
-  adminPasscode?: string;
   educationLessons: EducationLesson[];
-  educationPasscode?: string;
 }
 
 let dbInstance: DatabaseSchema | null = null;
@@ -82,9 +80,7 @@ function initDb(): DatabaseSchema {
       { email: 'member@aalammedia.com', date: '2026-09-15' }
     ],
     mediaUploads: [],
-    adminPasscode: 'misbah123abc',
-    educationLessons: initialEducationLessons,
-    educationPasscode: 'ustaz123'
+    educationLessons: initialEducationLessons
   };
 
   saveDb();

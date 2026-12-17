@@ -37,6 +37,7 @@ export default function AdminEducationPage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Form State for New Lesson
   const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
@@ -52,6 +53,11 @@ export default function AdminEducationPage() {
   const [editingLesson, setEditingLesson] = useState<EducationLesson | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [viewingLesson, setViewingLesson] = useState<EducationLesson | null>(null);
+
+  const showError = async (res: Response) => {
+    const data = await res.json().catch(() => null);
+    setErrorMsg(data?.error || "Hin milkoofne. Irra deebi'aa yaalaa.");
+  };
 
   // Fetch Lessons from API
   useEffect(() => {
@@ -87,6 +93,7 @@ export default function AdminEducationPage() {
     if (!title.trim() || !content.trim()) return;
 
     setIsSubmitting(true);
+    setErrorMsg(null);
     const sectorObj = SECTORS.find(s => s.id === sector);
     const newLessonData = {
       title: title.trim(),
@@ -122,6 +129,8 @@ export default function AdminEducationPage() {
         setIsFormOpen(false);
         setSuccessMsg('Darsiin haaraan milkaa\'inaan maxxanfamee fuula /education irratti dhiyaateera!');
         setTimeout(() => setSuccessMsg(null), 4000);
+      } else {
+        await showError(res);
       }
     } catch (err) {
       console.error('Error creating lesson', err);
@@ -134,6 +143,7 @@ export default function AdminEducationPage() {
     e.preventDefault();
     if (!editingLesson) return;
 
+    setErrorMsg(null);
     try {
       const res = await fetch('/api/education', {
         method: 'PUT',
@@ -147,6 +157,8 @@ export default function AdminEducationPage() {
         setEditingLesson(null);
         setSuccessMsg('Darsiin milkaa\'inaan sirreeffameera!');
         setTimeout(() => setSuccessMsg(null), 3000);
+      } else {
+        await showError(res);
       }
     } catch (err) {
       console.error('Error updating lesson', err);
@@ -154,6 +166,7 @@ export default function AdminEducationPage() {
   };
 
   const handleDeleteLesson = async (id: string) => {
+    setErrorMsg(null);
     try {
       const res = await fetch(`/api/education?id=${encodeURIComponent(id)}`, {
         method: 'DELETE'
@@ -168,6 +181,9 @@ export default function AdminEducationPage() {
         setDeleteTargetId(null);
         setSuccessMsg('Darsiin haqameera.');
         setTimeout(() => setSuccessMsg(null), 3000);
+      } else {
+        setDeleteTargetId(null);
+        await showError(res);
       }
     } catch (err) {
       console.error('Error deleting lesson', err);
@@ -183,6 +199,13 @@ export default function AdminEducationPage() {
       l.authorName.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesSector && matchesQuery;
   });
+
+  // Shown next to the button that was pressed, so it is visible on a phone.
+  const errorBox = errorMsg && (
+    <div role="alert" className="p-3 rounded-xl bg-red-950/80 border border-red-800 text-red-300 text-sm font-bold">
+      {errorMsg}
+    </div>
+  );
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -222,6 +245,8 @@ export default function AdminEducationPage() {
           </button>
         </div>
       </div>
+
+      {!isFormOpen && !editingLesson && errorBox}
 
       {/* Success Notification */}
       {successMsg && (
@@ -331,6 +356,8 @@ export default function AdminEducationPage() {
               />
             </div>
           </div>
+
+          {errorBox}
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-800">
             <button
@@ -658,6 +685,8 @@ export default function AdminEducationPage() {
                   className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white leading-relaxed"
                 />
               </div>
+
+              {errorBox}
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
                 <button

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb, persistDb } from '@/lib/db';
+import { denyUnless, getSession } from '@/lib/auth';
 import { MediaItem } from '@/lib/types';
 
 export async function GET() {
@@ -7,10 +8,17 @@ export async function GET() {
   if (!db.mediaUploads) {
     db.mediaUploads = [];
   }
-  return NextResponse.json(db.mediaUploads);
+  const session = await getSession();
+  const items = session?.role === 'SUPER_ADMIN'
+    ? db.mediaUploads
+    : db.mediaUploads.filter(m => m.published !== false);
+  return NextResponse.json(items);
 }
 
 export async function POST(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN');
+  if (denied) return denied;
+
   try {
     const db = getDb();
     if (!db.mediaUploads) {
@@ -42,6 +50,9 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN');
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
@@ -62,6 +73,9 @@ export async function DELETE(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN');
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const { id, published, title, description } = body;
