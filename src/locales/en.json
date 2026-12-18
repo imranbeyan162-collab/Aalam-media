@@ -28,7 +28,8 @@
     "supportUs": "Support Aalam Media",
     "aboutUs": "About Us",
     "team": "Our Team",
-    "contactUs": "Contact Us"
+    "contactUs": "Contact Us",
+    "news": "News"
   },
   "sections": {
     "latestNews": "Latest News",
@@ -54,7 +55,12 @@
     "album": "Album",
     "photosCount": "photos",
     "travelChronicle": "Founder's Travel Chronicle",
-    "founderShowcase": "Founder & Leadership"
+    "founderShowcase": "Founder & Leadership",
+    "topStories": "Top Stories",
+    "allLessons": "All lessons",
+    "aboutTitle": "About Aalam Media",
+    "followUs": "Follow us",
+    "mediaSection": "Video & Podcast"
   },
   "educationTabs": {
     "quran": "Qur'an",
@@ -71,7 +77,7 @@
     "share": "Share Story",
     "copyLink": "Copy Link",
     "copied": "Link copied to clipboard!",
-    "reportError": "Report an Error / Sirreeffama Gabaasaa",
+    "reportError": "Report an error",
     "reportErrorTitle": "Submit a Story Correction",
     "reportErrorDesc": "If you notice an inaccuracy or formatting error, please notify our editorial board.",
     "yourName": "Your Name",
@@ -84,7 +90,9 @@
     "postComment": "Post Comment",
     "relatedNews": "Related News",
     "tags": "Tags",
-    "imageSlot": "[IMAGE SLOT / UPLOAD AREA]"
+    "imageSlot": "[IMAGE SLOT / UPLOAD AREA]",
+    "notFound": "This story could not be found.",
+    "backToNews": "Back to news"
   },
   "member": {
     "title": "Become a Member / Maatii Aalam Media Ta'i",
@@ -134,7 +142,8 @@
     "phone": "Phone",
     "email": "Email",
     "address": "Adama, Oromia, Ethiopia",
-    "sponsored": "Sponsored Content"
+    "sponsored": "Sponsored Content",
+    "sections": "Sections"
   },
   "imako": {
     "builtBy": "Website & AI solutions by Imako Solution",

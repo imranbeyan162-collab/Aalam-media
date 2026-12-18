@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useLanguage } from '@/lib/i18n';
 import ImageSlot from '@/components/ui/ImageSlot';
 import { initialAlbums } from '@/lib/data/seed';
-import { Camera, Calendar, MapPin, X, UploadCloud, ExternalLink, Sparkles, FileText, Info } from 'lucide-react';
+import { Camera, Calendar, MapPin, X, ExternalLink, Sparkles, FileText, Info } from 'lucide-react';
 import { MediaItem } from '@/lib/types';
 
 export default function GalleryPage() {
@@ -74,13 +74,6 @@ export default function GalleryPage() {
           </p>
         </div>
 
-        <Link
-          href="/admin/media"
-          className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-lg self-start sm:self-center active:scale-95"
-        >
-          <UploadCloud className="w-4 h-4" />
-          <span>Suuraa Haaraa Ol Fe'i &rarr;</span>
-        </Link>
       </div>
 
       {/* 1. RECENTLY PUBLISHED UPLOADED PHOTOS (Live from Admin Uploads with Descriptions) */}

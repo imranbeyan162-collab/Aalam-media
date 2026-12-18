@@ -83,7 +83,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#070C09] text-gray-100 flex flex-col md:flex-row">
+    <div dir="ltr" className="min-h-screen bg-[#070C09] text-gray-100 flex flex-col md:flex-row">
       <aside className="w-full md:w-64 bg-gray-950 border-r border-gray-800 p-4 space-y-6 shrink-0 flex flex-col justify-between">
         <div className="space-y-6">
           <div className="space-y-2">

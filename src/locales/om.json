@@ -28,7 +28,8 @@
     "supportUs": "Aalam Media Deeggaraa",
     "aboutUs": "Waa'ee Keenya",
     "team": "Garee Keenya",
-    "contactUs": "Nu Qunnamaa"
+    "contactUs": "Nu Qunnamaa",
+    "news": "Oduu"
   },
   "sections": {
     "latestNews": "Oduu Haaraa",
@@ -54,7 +55,12 @@
     "album": "Albaamii",
     "photosCount": "suuraa",
     "travelChronicle": "Imala Hundeeffamaa",
-    "founderShowcase": "Hundeeffamaa fi Hoggannaa"
+    "founderShowcase": "Hundeeffamaa fi Hoggannaa",
+    "topStories": "Oduu Ijoo",
+    "allLessons": "Barnoota Hunda",
+    "aboutTitle": "Waa'ee Aalam Media",
+    "followUs": "Nu Hordofaa",
+    "mediaSection": "Viidiyoo fi Podcast"
   },
   "educationTabs": {
     "quran": "Qur'aana",
@@ -84,7 +90,9 @@
     "postComment": "Yaada Ergi",
     "relatedNews": "Oduu Walqabatan",
     "tags": "Asxaa",
-    "imageSlot": "[BAKKA SUURAA / UPLOAD AREA]"
+    "imageSlot": "[BAKKA SUURAA / UPLOAD AREA]",
+    "notFound": "Barruun kun hin argamne.",
+    "backToNews": "Gara Oduutti Deebi'i"
   },
   "member": {
     "title": "Maatii Aalam Media Ta'aa",
@@ -134,7 +142,8 @@
     "phone": "Bilbila",
     "email": "Imeelii",
     "address": "Adaamaa, Oromiyaa, Itoophiyaa",
-    "sponsored": "Beeksisa / Daldala"
+    "sponsored": "Beeksisa / Daldala",
+    "sections": "Kutaalee"
   },
   "imako": {
     "builtBy": "Website & AI solutions by Imako Solution",

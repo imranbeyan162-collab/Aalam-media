@@ -28,7 +28,8 @@
     "supportUs": "ادعم عَالَم ميديا",
     "aboutUs": "من نحن",
     "team": "فريق العمل",
-    "contactUs": "اتصل بنا"
+    "contactUs": "اتصل بنا",
+    "news": "الأخبار"
   },
   "sections": {
     "latestNews": "آخر الأخبار",
@@ -54,7 +55,12 @@
     "album": "ألبوم",
     "photosCount": "صورة",
     "travelChronicle": "رحلات المؤسس الاستكشافية",
-    "founderShowcase": "المؤسس والإدارة"
+    "founderShowcase": "المؤسس والإدارة",
+    "topStories": "أهم الأخبار",
+    "allLessons": "كل الدروس",
+    "aboutTitle": "عن عَالَم ميديا",
+    "followUs": "تابعونا",
+    "mediaSection": "فيديو وبودكاست"
   },
   "educationTabs": {
     "quran": "القرآن الكريم",
@@ -71,7 +77,7 @@
     "share": "مشاركة الخبر",
     "copyLink": "نسخ الرابط",
     "copied": "تم نسخ الرابط بنجاح!",
-    "reportError": "الإبلاغ عن خطأ / Sirreeffama Gabaasaa",
+    "reportError": "الإبلاغ عن خطأ",
     "reportErrorTitle": "تصحيح محتوى أو خطأ تحريري",
     "reportErrorDesc": "إذا لاحظتم أي خطأ أو معلومة غير دقيقة، يُرجى إرسال التقرير لفريق التحرير.",
     "yourName": "الاسم الكريم",
@@ -84,7 +90,9 @@
     "postComment": "إرسال التعليق",
     "relatedNews": "أخبار ذات صلة",
     "tags": "الوسوم",
-    "imageSlot": "[منطقة رفع الصورة / IMAGE SLOT]"
+    "imageSlot": "[منطقة رفع الصورة / IMAGE SLOT]",
+    "notFound": "لم يتم العثور على هذا الخبر.",
+    "backToNews": "العودة إلى الأخبار"
   },
   "member": {
     "title": "انضم إلى عائلة عَالَم ميديا",
@@ -134,7 +142,8 @@
     "phone": "الهاتف",
     "email": "البريد",
     "address": "أداما، أوروميا، إثيوبيا",
-    "sponsored": "محتوى إعلاني"
+    "sponsored": "محتوى إعلاني",
+    "sections": "الأقسام"
   },
   "imako": {
     "builtBy": "Website & AI solutions by Imako Solution",

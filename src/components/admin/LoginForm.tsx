@@ -40,7 +40,7 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070C09] flex flex-col justify-center items-center px-4 py-12">
+    <div dir="ltr" className="min-h-screen bg-[#070C09] flex flex-col justify-center items-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-3">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gray-950 border border-emerald-600/60 p-2 mx-auto">

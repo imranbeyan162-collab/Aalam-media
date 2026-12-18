@@ -13,12 +13,10 @@ import {
   Copy, 
   Check, 
   X, 
-  Lock, 
   Sparkles, 
   Scale, 
   Scroll, 
   Eye, 
-  ArrowRight
 } from 'lucide-react';
 import { EducationLesson, EducationSector } from '@/lib/types';
 import { initialEducationLessons } from '@/lib/data/seed';
@@ -111,15 +109,6 @@ function EducationContent() {
           </p>
         </div>
 
-        {/* Ustaz Portal Login Button */}
-        <Link
-          href="/admin/education"
-          className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-gray-900 hover:bg-emerald-950/60 border border-emerald-800/60 text-emerald-300 hover:text-emerald-200 text-xs font-bold transition shadow-lg shrink-0 self-start md:self-end"
-        >
-          <Lock className="w-4 h-4 text-emerald-400" />
-          <span>Seensa Ustaza (Ustaz Admin Login)</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
       </div>
 
       {/* 2. Search & Sector Navigation Tabs */}
@@ -253,31 +242,6 @@ function EducationContent() {
         </div>
       )}
 
-      {/* 5. Scholar / Ustaz Contributor Notice */}
-      <div className="p-8 rounded-3xl bg-gradient-to-br from-emerald-950/40 via-gray-950 to-gray-950 border border-emerald-900/60 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
-        <div className="space-y-2 text-center md:text-left">
-          <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-widest block">
-            KUTAA BARSIISOTAA FI ULAMAA'OTAA
-          </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-white">
-            Barnoota Islaamaa Maxxansuu Barbaadduu?
-          </h2>
-          <p className="text-xs text-gray-400 max-w-xl">
-            Wiirtuu addaa barsiisotaa fi Ustazootaaf qophaa'e fayyadamuun darsiilee Fiqhii, Qur'aanaa, 
-            Hadiisaa fi Aqiidaa hawaasa biraan gahaa.
-          </p>
-        </div>
-
-        <Link
-          href="/admin/education"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition shadow-lg shrink-0"
-        >
-          <Lock className="w-4 h-4" />
-          <span>Wiirtuu Ustaza Seenaa</span>
-        </Link>
-      </div>
-
-      {/* 6. FULL LESSON READER MODAL */}
       {selectedLesson && (
         <div 
           onClick={() => setSelectedLesson(null)}
