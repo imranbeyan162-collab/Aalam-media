@@ -3,11 +3,13 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ShieldCheck, ChevronLeft } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n';
+import PageHeader, { PageShell } from '@/components/layout/PageHeader';
 
-const policiesContent: Record<string, { title: string; desc: string; content: string[] }> = {
+const policiesContent: Record<string, { name: string; title: string; desc: string; content: string[] }> = {
   editorial: {
-    title: 'Editorial Policy (Heera Gulaalaa)',
+    name: 'Editorial Policy',
+    title: 'Heera Gulaalaa',
     desc: 'Qajeelfama gaazexeessummaa, walabummaa fi dhugaa mirkaneessuu Aalam Media.',
     content: [
       'Aalam Media miidiyaa bilisaa fi qajeelfama ogummaa gaazexeessummaa hordofee hojjetudha.',
@@ -17,16 +19,18 @@ const policiesContent: Record<string, { title: string; desc: string; content: st
     ]
   },
   correction: {
-    title: 'Correction Policy (Heera Sirreeffama Gabaasaa)',
+    name: 'Correction Policy',
+    title: 'Heera Sirreeffama Gabaasaa',
     desc: 'Dogoggora yoo uumame haala iftoomina qabuun qajeelchuu.',
     content: [
       'Barruu kamiyyuu keessatti dogoggorri qubeeffamaa, lakkoofsaa, ykn yaadaa yoo mul\'ate battalatti sirreeffama ni kennina.',
-      'Dubbistoonni kamiyyuu butoona "Report an Error / Sirreeffama Gabaasaa" jedhu fayyadamuun dogoggora argan nuuf erguu danda\'u.',
+      'Dubbistoonni kamiyyuu liinkii "Sirreeffama Gabaasaa" jedhu (barruu hunda jalatti argamu) fayyadamuun dogoggora argan nuuf erguu danda\'u.',
       'Sirreeffamni godhame hundi galmee sirreeffamaa keessatti ifatti galmaa\'ee taa\'a.'
     ]
   },
   privacy: {
-    title: 'Privacy Policy (Heera Eegumsa Odeeffannoo Dhuunfaa)',
+    name: 'Privacy Policy',
+    title: 'Heera Eegumsa Odeeffannoo Dhuunfaa',
     desc: 'Odeeffannoon miseensotaa fi dubbistootaa akkamitti akka eegamu.',
     content: [
       'Odeeffannoo miseensummaa fi tajaajila newsletter keessan eegumsa guutuudhaan qabanna.',
@@ -35,7 +39,8 @@ const policiesContent: Record<string, { title: string; desc: string; content: st
     ]
   },
   terms: {
-    title: 'Terms & Conditions (Heera fi Dambii Tajaajilaa)',
+    name: 'Terms & Conditions',
+    title: 'Heera fi Dambii Tajaajilaa',
     desc: 'Qajeelfama itti fayyadama weebsaayitii Aalam Media.',
     content: [
       'Qabiyyeen weebsaayitii kana irratti maxxanfamu hunduu mirgi isaa heeraan eegamaadha.',
@@ -44,7 +49,8 @@ const policiesContent: Record<string, { title: string; desc: string; content: st
     ]
   },
   copyright: {
-    title: 'Copyright Policy (Heera Abbaa Qabeenyummaa)',
+    name: 'Copyright Policy',
+    title: 'Heera Abbaa Qabeenyummaa',
     desc: 'Mirga waraabbii fi abbummaa qabiyyee.',
     content: [
       'Asxaan mallattoo Aalam Media fi wantoonni istaadiyoo keessatti waraabbaman qabeenya Aalam Media ti.',
@@ -52,7 +58,8 @@ const policiesContent: Record<string, { title: string; desc: string; content: st
     ]
   },
   advertisement: {
-    title: 'Advertisement Policy (Heera Beeksisaa)',
+    name: 'Advertisement Policy',
+    title: 'Heera Beeksisaa',
     desc: 'Heera fi qajeelfama beeksisa fudhachuu.',
     content: [
       'Beeksisni kamiyyuu heera fi safuu Islaamaa kan hin sarbinee fi daldala haqa qabeessa ta\'uu qaba.',
@@ -60,7 +67,8 @@ const policiesContent: Record<string, { title: string; desc: string; content: st
     ]
   },
   disclaimer: {
-    title: 'Disclaimer (Ibsa Dhimma Qulqullinaa)',
+    name: 'Disclaimer',
+    title: 'Ibsa Dhimma Qulqullinaa',
     desc: 'Ibsa waliigalaa qabiyyee fi yaada dhuunfaa ilaalchisee.',
     content: [
       'Yaadonni barreessitoota kutaalee Yaada fi Xiinxala (Opinion) keessatti dhiyaatan ilaalcha barreessaa qofa calaqqisuu danda\'u.',
@@ -70,36 +78,44 @@ const policiesContent: Record<string, { title: string; desc: string; content: st
 };
 
 export default function PolicyPage() {
+  const { t } = useLanguage();
   const params = useParams();
-  const slug = (params?.slug as string) || 'editorial';
-  const policy = policiesContent[slug] || policiesContent['editorial'];
+  const slug = (params?.slug as string) || '';
+  const policy = policiesContent[slug];
+
+  if (!policy) {
+    return (
+      <PageShell narrow>
+        <div className="py-16 text-center space-y-4">
+          <p className="text-xl text-white">{t('pages.policyNotFound')}</p>
+          <Link href="/" className="text-emerald-400 font-semibold hover:underline">{t('pages.backHome')}</Link>
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <Link href="/" className="inline-flex items-center gap-1 text-xs font-bold text-gray-400 hover:text-emerald-400 transition">
-        <ChevronLeft className="w-4 h-4" />
-        <span>Gara Fuula Duraatti</span>
-      </Link>
-
-      <div className="space-y-2 border-b border-gray-800 pb-4">
-        <div className="flex items-center gap-2 text-emerald-400">
-          <ShieldCheck className="w-5 h-5" />
-          <span className="text-xs font-mono font-bold uppercase">AALAM MEDIA STANDARDS</span>
-        </div>
-        <h1 className="text-3xl font-black text-white">{policy.title}</h1>
-        <p className="text-xs sm:text-sm text-gray-400">{policy.desc}</p>
+    <PageShell narrow>
+      <div lang="om" dir="ltr" className="space-y-8">
+        <PageHeader title={policy.title} intro={policy.desc} />
+        <p className="-mt-6 text-sm text-gray-500">{policy.name}</p>
+        <ol className="space-y-4 list-decimal ps-6 marker:text-emerald-500 marker:font-bold text-[1.0625rem] sm:text-lg text-gray-200 leading-[1.75]">
+          {policy.content.map(point => <li key={point}>{point}</li>)}
+        </ol>
       </div>
 
-      <div className="p-8 rounded-3xl bg-gray-950 border border-gray-800 space-y-4">
-        {policy.content.map((point, idx) => (
-          <div key={idx} className="flex items-start gap-3 text-xs sm:text-sm text-gray-300 leading-relaxed">
-            <span className="w-6 h-6 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-400 flex items-center justify-center shrink-0 text-xs font-bold font-mono">
-              {idx + 1}
-            </span>
-            <p>{point}</p>
-          </div>
-        ))}
-      </div>
-    </div>
+      <nav aria-label={t('pages.policies')} className="pt-6 border-t border-gray-800">
+        <h2 className="text-sm font-bold text-white mb-3">{t('pages.policies')}</h2>
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {Object.entries(policiesContent).map(([key, item]) => (
+            <li key={key}>
+              <Link href={`/policies/${key}`} aria-current={key === slug ? 'page' : undefined} className={key === slug ? 'text-white font-semibold' : 'text-gray-400 hover:text-white'}>
+                {item.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </PageShell>
   );
 }

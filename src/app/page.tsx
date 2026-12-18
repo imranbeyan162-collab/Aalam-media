@@ -18,9 +18,6 @@ const NEWS_SECTIONS = [
   { key: 'worldSection', match: (c: string) => c.includes('Addunyaa') }
 ];
 
-// "Fiqhii (Islamic Jurisprudence)" -> "Fiqhii": the page language already picks the wording.
-const withoutBracketNote = (label: string) => label.replace(/\s*\([^)]*\)\s*$/, '');
-
 const ALBUM_PHOTOS = (() => {
   const longest = Math.max(...initialAlbums.map(album => album.photos.length));
   const list: { id: string; url: string; title: string }[] = [];
@@ -112,17 +109,17 @@ export default function HomePage() {
               {publicLessons.map(lesson => (
                 <Link
                   key={lesson.id}
-                  href={`/education?sub=${lesson.sector}`}
-                  dir="auto" className="group block p-5 rounded-md bg-gray-900/60 border border-gray-800 hover:border-emerald-700 transition space-y-3"
+                  href={`/education?sub=${lesson.sector}&id=${lesson.id}`}
+                  className="group block p-5 rounded-md bg-gray-900/60 border border-gray-800 hover:border-emerald-700 transition space-y-3"
                 >
-                  <p className="text-sm font-semibold text-emerald-400">{withoutBracketNote(lesson.sectorLabel)}</p>
-                  <h3 className="text-lg font-bold leading-snug text-white group-hover:underline decoration-emerald-500 decoration-2 underline-offset-4">
+                  <p className="text-sm font-semibold text-emerald-400">{t(`educationTabs.${lesson.sector}`, lesson.sectorLabel)}</p>
+                  <h3 dir="auto" className="text-lg font-bold leading-snug text-white group-hover:underline decoration-emerald-500 decoration-2 underline-offset-4">
                     {lesson.title}
                   </h3>
                   {lesson.arabicText && (
                     <p dir="rtl" lang="ar" className="text-xl leading-loose text-gray-200 line-clamp-2">{lesson.arabicText}</p>
                   )}
-                  <p className="text-sm text-gray-400">{lesson.authorName}</p>
+                  <p dir="auto" className="text-sm text-gray-400">{lesson.authorName}</p>
                 </Link>
               ))}
             </div>

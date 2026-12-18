@@ -1,103 +1,62 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { initialArticles } from '@/lib/data/seed';
-import ImageSlot from '@/components/ui/ImageSlot';
-import { Search, Filter, Calendar } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n';
+import { useArticles } from '@/lib/articlesStore';
+import NewsCard from '@/components/news/NewsCard';
+import PageHeader, { EmptyState, PageShell } from '@/components/layout/PageHeader';
 
 function SearchContent() {
+  const { t } = useLanguage();
+  const { articles } = useArticles();
   const searchParams = useSearchParams();
-  const q = searchParams?.get('q') || '';
-  const [searchTerm, setSearchTerm] = useState(q);
-  const [selectedCat, setSelectedCat] = useState('All');
+  const fromLink = searchParams?.get('q') || '';
+  const [query, setQuery] = useState(fromLink);
+  useEffect(() => { setQuery(fromLink); }, [fromLink]);
 
-  useEffect(() => {
-    if (q) setSearchTerm(q);
-  }, [q]);
-
-  const results = initialArticles.filter((art) => {
-    const term = searchTerm.toLowerCase().trim();
-    const matchesTerm = !term ||
-      art.headline.toLowerCase().includes(term) ||
-      art.subtitle.toLowerCase().includes(term) ||
-      art.author.name.toLowerCase().includes(term) ||
-      art.tags.some(t => t.toLowerCase().includes(term)) ||
-      art.content.toLowerCase().includes(term);
-
-    const matchesCat = selectedCat === 'All' || art.category === selectedCat;
-    return matchesTerm && matchesCat;
-  });
+  const term = query.trim().toLowerCase();
+  // Search every published story, including ones the newsroom has added, not only the sample stories.
+  const results = useMemo(() => articles
+    .filter(a => a.status === 'PUBLISHED')
+    .filter(a => !term ||
+      a.headline.toLowerCase().includes(term) ||
+      a.subtitle.toLowerCase().includes(term) ||
+      a.content.toLowerCase().includes(term) ||
+      a.author.name.toLowerCase().includes(term) ||
+      a.tags.some(tag => tag.toLowerCase().includes(term)))
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)), [articles, term]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="border-b border-gray-800 pb-6">
-        <h1 className="text-3xl font-black text-white">
-          Barbaadi (Full-Site Search)
-        </h1>
-        <p className="text-xs sm:text-sm text-gray-400 mt-1">
-          Barruulee, Ulamaa'ota, sagantaalee fi oduu Aalam Media barbaadaa.
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader title={t('nav.search')} intro={t('pages.searchIntro')} />
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Mee jecha ykn mata-duree barbaaddan galchaa..."
-            className="w-full bg-gray-900 border border-gray-800 rounded-xl pl-10 pr-4 py-3 text-xs text-white focus:outline-none focus:border-emerald-500"
-          />
+      <form role="search" onSubmit={e => e.preventDefault()} className="max-w-2xl">
+        <input
+          type="search"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder={t('pages.searchPlaceholder')}
+          aria-label={t('nav.search')}
+          className="w-full bg-gray-900 border border-gray-700 rounded-md px-4 py-3 text-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+        />
+        {term && <p className="mt-3 text-sm text-gray-400" role="status">{t('pages.results').replace('{n}', String(results.length))}</p>}
+      </form>
+
+      {results.length === 0 ? (
+        <EmptyState>{t('pages.noNews')}</EmptyState>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+          {results.map(article => <NewsCard key={article.id} article={article} />)}
         </div>
-
-        <select
-          value={selectedCat}
-          onChange={(e) => setSelectedCat(e.target.value)}
-          className="bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-emerald-500"
-        >
-          <option value="All">Ramaddii Hunda (All Categories)</option>
-          <option value="Oduu Biyyoolessaa">Oduu Biyyoolessaa</option>
-          <option value="Oduu Muslimaa">Oduu Muslimaa</option>
-          <option value="Oduu Addunyaalessaa">Oduu Addunyaalessaa</option>
-          <option value="Seenaa Ulamaa’otaa">Seenaa Ulamaa’otaa</option>
-          <option value="Barnoota Islaamaa">Barnoota Islaamaa</option>
-        </select>
-      </div>
-
-      <div>
-        <span className="text-xs text-gray-400 font-mono">
-          Bu'aa barbaadaa: <strong>{results.length}</strong> argaman
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {results.map((art) => (
-          <div key={art.id} className="aalam-news-card rounded-2xl overflow-hidden p-4 space-y-3">
-            <ImageSlot meta={art.featuredImage} aspect="video" />
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-mono text-emerald-400 font-bold uppercase">{art.category}</span>
-              <Link href={`/news/${art.slug}`} className="block font-bold text-sm text-white hover:text-emerald-400 line-clamp-2">
-                {art.headline}
-              </Link>
-              <p className="text-xs text-gray-400 line-clamp-2">{art.subtitle}</p>
-            </div>
-            <div className="pt-2 border-t border-gray-800 flex items-center justify-between text-[11px] text-gray-500 font-mono">
-              <span>{art.author.name}</span>
-              <span>{new Date(art.publishedAt).toLocaleDateString()}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+      )}
+    </PageShell>
   );
 }
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-xs text-gray-400">Barbaadaa jira...</div>}>
+    <Suspense fallback={null}>
       <SearchContent />
     </Suspense>
   );

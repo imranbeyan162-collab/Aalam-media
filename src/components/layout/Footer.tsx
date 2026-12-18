@@ -65,8 +65,8 @@ export default function Footer() {
             <li className="flex items-start gap-2">
               <Phone className="w-4 h-4 mt-0.5 text-emerald-500 shrink-0" />
               <span className="flex flex-wrap gap-x-2">
-                <a href="tel:+251915636302" className="hover:text-white">0915 636 302</a>
-                <a href="tel:+251712025283" className="hover:text-white">0712 025 283</a>
+                <a href="tel:+251915636302" dir="ltr" className="hover:text-white">0915 636 302</a>
+                <a href="tel:+251712025283" dir="ltr" className="hover:text-white">0712 025 283</a>
               </span>
             </li>
             <li className="flex items-start gap-2 min-w-0">
@@ -122,7 +122,7 @@ export default function Footer() {
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-400 text-xs">
             <a href="mailto:imakosolution@gmail.com" className="hover:text-blue-400">imakosolution@gmail.com</a>
-            <span>+251 91 225 1113 / +251 90 717 3634</span>
+            <span dir="ltr">+251 91 225 1113 / +251 90 717 3634</span>
           </div>
         </div>
       </div>

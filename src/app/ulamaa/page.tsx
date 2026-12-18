@@ -3,53 +3,46 @@
 import React from 'react';
 import { useLanguage } from '@/lib/i18n';
 import { initialScholars } from '@/lib/data/seed';
-import { BookOpen, Award } from 'lucide-react';
+import PageHeader, { PageShell } from '@/components/layout/PageHeader';
 
 export default function UlamaaPage() {
   const { t } = useLanguage();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-      <div className="border-b border-gray-800 pb-6">
-        <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest">
-          STARS OF ISLAM — SCHOLAR ARCHIVE
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-black text-white">
-          Seenaa Ulamaa’otaa (Urjilee Islaamaa)
-        </h1>
-        <p className="text-xs sm:text-sm text-gray-400 mt-2">
-          Ulamaa'ota gurguddoo seenaa keessatti beekumsa, nagaa fi amantaa Islaamaa dhalootaaf dabarsan.
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader title={t('nav.scholars')} intro={t('pages.scholarsIntro')} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {initialScholars.map((sch) => (
-          <div key={sch.id} className="p-6 rounded-2xl bg-gray-900 border border-gray-800 space-y-4 hover:border-emerald-500 transition">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-950 border border-emerald-700 flex items-center justify-center text-emerald-400 font-bold text-xl">
-              {sch.name.charAt(0)}
+      <div className="divide-y divide-gray-800">
+        {initialScholars.map(scholar => (
+          <article key={scholar.id} dir="auto" className="grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-4 py-8 first:pt-0">
+            <div className="flex items-start gap-4">
+              {scholar.photo?.url ? (
+                <img src={scholar.photo.url} alt={scholar.name} className="w-16 h-16 rounded-full object-cover shrink-0" />
+              ) : (
+                <span aria-hidden="true" className="w-16 h-16 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-300 text-2xl font-bold inline-flex items-center justify-center shrink-0">
+                  {scholar.name.replace(/^Sheikh\s+/i, '').charAt(0)}
+                </span>
+              )}
+              <div className="min-w-0 space-y-1">
+                <h2 className="text-xl font-bold text-white">{scholar.name}</h2>
+                <p className="text-sm text-emerald-400 font-semibold">{scholar.era}</p>
+                <p className="text-sm text-gray-400">{scholar.title}</p>
+              </div>
             </div>
-
-            <div>
-              <span className="text-xs text-emerald-400 font-mono">{sch.era}</span>
-              <h3 className="text-xl font-bold text-white mt-0.5">{sch.name}</h3>
-              <p className="text-xs text-gray-400 font-medium">{sch.title}</p>
+            <div className="md:col-span-2 space-y-4">
+              <p className="text-base sm:text-lg text-gray-200 leading-relaxed">{scholar.bio}</p>
+              {scholar.keyContributions.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-bold text-white mb-2">{t('pages.contributions')}</h3>
+                  <ul className="space-y-1.5 text-base text-gray-300 list-disc ps-5 marker:text-emerald-500">
+                    {scholar.keyContributions.map(item => <li key={item}>{item}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>
-
-            <p className="text-xs text-gray-300 leading-relaxed">
-              {sch.bio}
-            </p>
-
-            <div className="pt-3 border-t border-gray-800 space-y-1.5">
-              <span className="text-xs font-bold text-emerald-400 block">Gumaacha Guddaa:</span>
-              <ul className="text-xs text-gray-400 space-y-1 list-disc list-inside">
-                {sch.keyContributions.map((contrib, idx) => (
-                  <li key={idx}>{contrib}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          </article>
         ))}
       </div>
-    </div>
+    </PageShell>
   );
 }
