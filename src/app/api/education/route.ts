@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getDb, persistDb } from '@/lib/db';
 import { denyUnless, getSession } from '@/lib/auth';
+import { cleanText } from '@/lib/cleanText';
+import { addContent, getContent, idAndDate, listContent, removeContent, savedOr503, updateContent } from '@/lib/content';
 import { EducationLesson, EducationSector } from '@/lib/types';
-import { initialEducationLessons } from '@/lib/data/seed';
 
 const SECTOR_LABELS: Record<EducationSector, string> = {
   fiqh: 'Fiqhii (Islamic Jurisprudence)',
@@ -12,139 +12,81 @@ const SECTOR_LABELS: Record<EducationSector, string> = {
   tafsir: "Tafsiira (Qur'anic Exegesis)",
   history: 'Seenaa fi Aadaa Islaamaa (Islamic History)'
 };
+const sectorOr = (value: unknown, fallback: EducationSector): EducationSector =>
+  typeof value === 'string' && Object.hasOwn(SECTOR_LABELS, value) ? (value as EducationSector) : fallback;
 
-export async function GET(req: Request) {
-  try {
-    const db = getDb();
-    if (!db.educationLessons || db.educationLessons.length === 0) {
-      db.educationLessons = initialEducationLessons;
-      persistDb();
-    }
-
-    const { searchParams } = new URL(req.url);
-    const sector = searchParams.get('sector');
-
+export async function GET() {
+  return savedOr503(async () => {
     const session = await getSession();
-    let lessons = session
-      ? db.educationLessons
-      : db.educationLessons.filter(l => l.published !== false);
-    if (sector && sector !== 'all') {
-      lessons = lessons.filter(l => l.sector === sector);
-    }
-
-    return NextResponse.json(lessons);
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to fetch lessons' }, { status: 500 });
-  }
+    return NextResponse.json(await listContent('lesson', { hidden: !!session }));
+  });
 }
 
 export async function POST(req: Request) {
   const denied = await denyUnless('SUPER_ADMIN', 'ISLAMIC_EDUCATION_ADMIN');
   if (denied) return denied;
 
-  try {
-    const db = getDb();
-    if (!db.educationLessons) {
-      db.educationLessons = initialEducationLessons;
-    }
+  const body = await req.json().catch(() => null);
+  const title = cleanText(body?.title, 300);
+  const content = cleanText(body?.content, 60000);
+  if (!title || !content) {
+    return NextResponse.json({ error: 'Mata-duree fi qabiyyeen barnootaa barbaachisaadha.' }, { status: 400 });
+  }
 
-    const body = await req.json();
-
-    if (!body.title || !body.content) {
-      return NextResponse.json({ error: 'Mata-duree fi qabiyyeen barnootaa barbaachisaadha.' }, { status: 400 });
-    }
-
-    const sector: EducationSector = body.sector || 'fiqh';
-    const sectorLabel = SECTOR_LABELS[sector] || body.sectorLabel || 'Fiqhii (Islamic Jurisprudence)';
-
-    const newLesson: EducationLesson = {
-      id: 'edu-' + Date.now(),
-      title: body.title.trim(),
-      sector: sector,
-      sectorLabel: sectorLabel,
-      arabicText: body.arabicText?.trim() || '',
-      content: body.content.trim(),
-      authorName: body.authorName?.trim() || 'Ustaz (Islamic Education Sector)',
-      audioUrl: body.audioUrl?.trim() || '',
-      videoUrl: body.videoUrl?.trim() || '',
-      imageUrl: body.imageUrl?.trim() || '',
-      publishedAt: new Date().toISOString(),
-      published: body.published !== undefined ? body.published : true
+  return savedOr503(async () => {
+    const { id, date } = idAndDate('edu', body);
+    const sector = sectorOr(body.sector, 'fiqh');
+    const lesson: EducationLesson = {
+      id,
+      title,
+      sector,
+      sectorLabel: SECTOR_LABELS[sector],
+      arabicText: cleanText(body.arabicText, 10000),
+      content,
+      authorName: cleanText(body.authorName, 120) || 'Ustaz (Islamic Education Sector)',
+      publishedAt: date,
+      published: body.published !== false
     };
-
-    db.educationLessons = [newLesson, ...db.educationLessons];
-    persistDb();
-
-    return NextResponse.json(newLesson, { status: 201 });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to create lesson' }, { status: 500 });
-  }
-}
-
-export async function DELETE(req: Request) {
-  const denied = await denyUnless('SUPER_ADMIN', 'ISLAMIC_EDUCATION_ADMIN');
-  if (denied) return denied;
-
-  try {
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get('id');
-    if (!id) {
-      return NextResponse.json({ error: 'Missing lesson id' }, { status: 400 });
-    }
-
-    const db = getDb();
-    if (db.educationLessons) {
-      db.educationLessons = db.educationLessons.filter(l => l.id !== id);
-      persistDb();
-    }
-
-    return NextResponse.json({ success: true, deletedId: id });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to delete lesson' }, { status: 500 });
-  }
+    const added = await addContent('lesson', lesson);
+    if (!added) return NextResponse.json(await getContent('lesson', id));
+    return NextResponse.json(lesson, { status: 201 });
+  });
 }
 
 export async function PUT(req: Request) {
   const denied = await denyUnless('SUPER_ADMIN', 'ISLAMIC_EDUCATION_ADMIN');
   if (denied) return denied;
 
-  try {
-    const db = getDb();
-    if (!db.educationLessons) {
-      db.educationLessons = initialEducationLessons;
-    }
+  const body = await req.json().catch(() => null);
+  if (typeof body?.id !== 'string') return NextResponse.json({ error: 'Missing lesson id' }, { status: 400 });
 
-    const body = await req.json();
-    const { id, title, sector, arabicText, content, authorName, published } = body;
-
-    if (!id) {
-      return NextResponse.json({ error: 'Missing lesson id' }, { status: 400 });
-    }
-
-    const existingIndex = db.educationLessons.findIndex(l => l.id === id);
-    if (existingIndex === -1) {
-      return NextResponse.json({ error: 'Lesson not found' }, { status: 404 });
-    }
-
-    const existing = db.educationLessons[existingIndex];
-    const updatedSector = (sector || existing.sector) as EducationSector;
-
+  return savedOr503(async () => {
+    const lesson = await getContent('lesson', body.id);
+    if (!lesson) return NextResponse.json({ error: 'Darsiin kun hin argamne (Lesson not found).' }, { status: 404 });
+    const sector = sectorOr(body.sector, lesson.sector);
     const updated: EducationLesson = {
-      ...existing,
-      title: title !== undefined ? title.trim() : existing.title,
-      sector: updatedSector,
-      sectorLabel: SECTOR_LABELS[updatedSector] || existing.sectorLabel,
-      arabicText: arabicText !== undefined ? arabicText.trim() : existing.arabicText,
-      content: content !== undefined ? content.trim() : existing.content,
-      authorName: authorName !== undefined ? authorName.trim() : existing.authorName,
-      published: published !== undefined ? published : existing.published
+      ...lesson,
+      title: cleanText(body.title, 300) || lesson.title,
+      sector,
+      sectorLabel: SECTOR_LABELS[sector],
+      arabicText: body.arabicText === undefined ? lesson.arabicText : cleanText(body.arabicText, 10000),
+      content: cleanText(body.content, 60000) || lesson.content,
+      authorName: cleanText(body.authorName, 120) || lesson.authorName,
+      published: typeof body.published === 'boolean' ? body.published : lesson.published
     };
-
-    db.educationLessons[existingIndex] = updated;
-    persistDb();
-
+    await updateContent('lesson', updated);
     return NextResponse.json(updated);
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to update lesson' }, { status: 500 });
-  }
+  });
+}
+
+export async function DELETE(req: Request) {
+  const denied = await denyUnless('SUPER_ADMIN', 'ISLAMIC_EDUCATION_ADMIN');
+  if (denied) return denied;
+
+  const id = new URL(req.url).searchParams.get('id');
+  if (!id) return NextResponse.json({ error: 'Missing lesson id' }, { status: 400 });
+  return savedOr503(async () => {
+    await removeContent('lesson', id);
+    return NextResponse.json({ success: true, deletedId: id });
+  });
 }

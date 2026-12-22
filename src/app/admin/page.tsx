@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useArticles } from '@/lib/articlesStore';
+import { useNewsroomStories } from '@/lib/newsroom';
 import { initialMembers, initialAds, initialErrorReports } from '@/lib/data/seed';
 import { 
   FileText, 
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
-  const { articles, deleteArticle } = useArticles();
+  const { stories: articles, loading, error, removeStory } = useNewsroomStories();
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [membersCount, setMembersCount] = useState<number>(initialMembers.length);
   const [adsCount, setAdsCount] = useState<number>(initialAds.length);
@@ -60,8 +60,8 @@ export default function AdminDashboardPage() {
   const publishedArticles = articles.filter(a => a.status === 'PUBLISHED');
   const recentArticles = articles.slice(0, 5);
 
-  const confirmDelete = (id: string) => {
-    deleteArticle(id);
+  const confirmDelete = async (id: string) => {
+    await removeStory(id);
     setDeleteTargetId(null);
   };
 
@@ -84,6 +84,10 @@ export default function AdminDashboardPage() {
           <span>Barruu Haaraa Barreessi &rarr;</span>
         </Link>
       </div>
+
+      {error && (
+        <div role="alert" className="p-4 rounded-xl bg-red-950/80 border border-red-800 text-red-300 text-sm font-bold">{error}</div>
+      )}
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -204,7 +208,7 @@ export default function AdminDashboardPage() {
               </div>
             ))}
 
-            {articles.length === 0 && (
+            {!loading && !error && articles.length === 0 && (
               <p className="text-xs text-gray-500 text-center py-4">Oduun tokkollee hin jiru.</p>
             )}
           </div>

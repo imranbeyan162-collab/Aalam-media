@@ -95,6 +95,10 @@
     "notFound": "This story could not be found.",
     "backToNews": "Back to news"
   },
+  "error": {
+    "page": "This page cannot be opened right now. Please try again in a few minutes.",
+    "retry": "Try again"
+  },
   "member": {
     "title": "Become a Member",
     "subtitle": "Stand with independent, authentic Islamic journalism and join the growing Aalam Media family.",

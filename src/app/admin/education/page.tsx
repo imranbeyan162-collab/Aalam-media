@@ -31,6 +31,8 @@ const SECTORS: { id: EducationSector; label: string; icon: string; desc: string 
   { id: 'history', label: 'Seenaa fi Aadaa Islaamaa', icon: '🏛️', desc: 'Seenaa Nabiyyootaa, Sahaabotaa, fi Ulamaa\'ota biyya keenyaa.' }
 ];
 
+const NO_CONNECTION = "Hin olkaa'amne. Interneetii keessan ilaalaatii irra deebi'aa yaalaa (Check your internet and try again).";
+
 export default function AdminEducationPage() {
   const [lessons, setLessons] = useState<EducationLesson[]>([]);
   const [filterSector, setFilterSector] = useState<string>('all');
@@ -46,7 +48,6 @@ export default function AdminEducationPage() {
   const [arabicText, setArabicText] = useState<string>('');
   const [content, setContent] = useState<string>('');
   const [authorName, setAuthorName] = useState<string>('Ustaz Ahmed Nur');
-  const [mediaUrl, setMediaUrl] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Edit State
@@ -72,17 +73,12 @@ export default function AdminEducationPage() {
         const data = await res.json();
         if (Array.isArray(data)) {
           setLessons(data);
-          try {
-            localStorage.setItem('aalam_education_lessons', JSON.stringify(data));
-          } catch (e) {}
         }
+      } else {
+        await showError(res);
       }
     } catch (e) {
-      // Fallback to localStorage
-      try {
-        const cached = localStorage.getItem('aalam_education_lessons');
-        if (cached) setLessons(JSON.parse(cached));
-      } catch (err) {}
+      setErrorMsg(NO_CONNECTION);
     } finally {
       setIsLoading(false);
     }
@@ -102,7 +98,6 @@ export default function AdminEducationPage() {
       arabicText: arabicText.trim(),
       content: content.trim(),
       authorName: authorName.trim() || 'Ustaz (Islamic Education)',
-      mediaUrl: mediaUrl.trim(),
       published: true
     };
 
@@ -115,17 +110,12 @@ export default function AdminEducationPage() {
 
       if (res.ok) {
         const created = await res.json();
-        const updated = [created, ...lessons];
-        setLessons(updated);
-        try {
-          localStorage.setItem('aalam_education_lessons', JSON.stringify(updated));
-        } catch (e) {}
+        setLessons([created, ...lessons]);
 
         // Reset form
         setTitle('');
         setArabicText('');
         setContent('');
-        setMediaUrl('');
         setIsFormOpen(false);
         setSuccessMsg('Darsiin haaraan milkaa\'inaan maxxanfamee fuula /education irratti dhiyaateera!');
         setTimeout(() => setSuccessMsg(null), 4000);
@@ -133,7 +123,7 @@ export default function AdminEducationPage() {
         await showError(res);
       }
     } catch (err) {
-      console.error('Error creating lesson', err);
+      setErrorMsg(NO_CONNECTION);
     } finally {
       setIsSubmitting(false);
     }
@@ -161,7 +151,7 @@ export default function AdminEducationPage() {
         await showError(res);
       }
     } catch (err) {
-      console.error('Error updating lesson', err);
+      setErrorMsg(NO_CONNECTION);
     }
   };
 
@@ -173,11 +163,7 @@ export default function AdminEducationPage() {
       });
 
       if (res.ok) {
-        const updated = lessons.filter(l => l.id !== id);
-        setLessons(updated);
-        try {
-          localStorage.setItem('aalam_education_lessons', JSON.stringify(updated));
-        } catch (e) {}
+        setLessons(lessons.filter(l => l.id !== id));
         setDeleteTargetId(null);
         setSuccessMsg('Darsiin haqameera.');
         setTimeout(() => setSuccessMsg(null), 3000);
@@ -186,7 +172,8 @@ export default function AdminEducationPage() {
         await showError(res);
       }
     } catch (err) {
-      console.error('Error deleting lesson', err);
+      setDeleteTargetId(null);
+      setErrorMsg(NO_CONNECTION);
     }
   };
 
@@ -285,7 +272,7 @@ export default function AdminEducationPage() {
               <select
                 value={sector}
                 onChange={(e) => setSector(e.target.value as EducationSector)}
-                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-bold"
+                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-base text-white focus:outline-none focus:border-emerald-500 font-bold"
               >
                 {SECTORS.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -306,7 +293,7 @@ export default function AdminEducationPage() {
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 placeholder="Fkn: Ustaz Ahmed Nur, Sheikh Yusuf Abdi..."
-                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium"
+                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-base text-white focus:outline-none focus:border-emerald-500 font-medium"
               />
             </div>
 
@@ -321,7 +308,7 @@ export default function AdminEducationPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Fkn: Bu'uura Qulqullinaa fi Sirna Salaataa, Seera Zakaa, kkf..."
-                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium"
+                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-base text-white focus:outline-none focus:border-emerald-500 font-medium"
               />
             </div>
 
@@ -337,7 +324,7 @@ export default function AdminEducationPage() {
                 value={arabicText}
                 onChange={(e) => setArabicText(e.target.value)}
                 placeholder="اكتب الآية أو الحديث هنا..."
-                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-emerald-300 focus:outline-none focus:border-emerald-500 font-arabic leading-relaxed"
+                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-base text-emerald-300 focus:outline-none focus:border-emerald-500 font-arabic leading-relaxed"
               />
             </div>
 
@@ -352,7 +339,7 @@ export default function AdminEducationPage() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Barumsa darsichaa, qabxiiwwan fiqhii, seera amantaa, hiikaa fi gorsawwan bal'inaan asitti barreessaa..."
-                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium leading-relaxed"
+                className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-base text-white focus:outline-none focus:border-emerald-500 font-medium leading-relaxed"
               />
             </div>
           </div>
@@ -389,7 +376,7 @@ export default function AdminEducationPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Mata-dureedhaan, barsiisaadhaan, ykn qabiyyeedhaan barbaadaa..."
-              className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium"
+              className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-9 pr-4 py-2.5 text-base text-white focus:outline-none focus:border-emerald-500 font-medium"
             />
           </div>
 
@@ -634,7 +621,7 @@ export default function AdminEducationPage() {
                 <select
                   value={editingLesson.sector}
                   onChange={(e) => setEditingLesson({ ...editingLesson, sector: e.target.value as EducationSector })}
-                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-base text-white"
                 >
                   {SECTORS.map((s) => (
                     <option key={s.id} value={s.id}>{s.icon} {s.label}</option>
@@ -649,7 +636,7 @@ export default function AdminEducationPage() {
                   required
                   value={editingLesson.title}
                   onChange={(e) => setEditingLesson({ ...editingLesson, title: e.target.value })}
-                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-base text-white"
                 />
               </div>
 
@@ -660,7 +647,7 @@ export default function AdminEducationPage() {
                   required
                   value={editingLesson.authorName}
                   onChange={(e) => setEditingLesson({ ...editingLesson, authorName: e.target.value })}
-                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-base text-white"
                 />
               </div>
 
@@ -671,7 +658,7 @@ export default function AdminEducationPage() {
                   dir="rtl"
                   value={editingLesson.arabicText || ''}
                   onChange={(e) => setEditingLesson({ ...editingLesson, arabicText: e.target.value })}
-                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-sm text-emerald-300 font-arabic"
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-base text-emerald-300 font-arabic"
                 />
               </div>
 
@@ -682,7 +669,7 @@ export default function AdminEducationPage() {
                   required
                   value={editingLesson.content}
                   onChange={(e) => setEditingLesson({ ...editingLesson, content: e.target.value })}
-                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white leading-relaxed"
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-base text-white leading-relaxed"
                 />
               </div>
 

@@ -18,7 +18,7 @@ The newsroom at `/admin` has two logins: the CEO (everything) and the Islamic ed
 **First setup**
 1. Run `node scripts/create-admin-logins.mjs` and choose two usernames and two new passwords. They are saved in `.env.local`, which Git ignores; passwords are stored only as hashes.
 2. Add the five `ADMIN_...` lines from `.env.local` to the hosting environment variables (on Vercel: Project Settings, Environment Variables).
-3. Connect a database: in Vercel, open the project's Storage tab and create a Neon Postgres database for this project. Vercel adds `DATABASE_URL`.
+3. Connect a database: in Vercel, open the project's Storage tab and create a Neon Postgres database for this project. Vercel adds `DATABASE_URL`. Stories, lessons and photos are saved there; the tables are created and filled with the built-in stories and lessons the first time the site starts. Without a database the site shows only that built-in content and the newsroom cannot save.
 4. Redeploy.
 
 **Changing a login.** Each person logs in and opens *Seensa Koo (My Login)* to change their own username or password. The CEO can also change the Islamic editor's login there. A changed login is logged out everywhere else.

@@ -12,25 +12,24 @@ import {
   Eye, 
   Copy, 
   FileCheck, 
-  Plus, 
   X,
-  AlertTriangle,
-  Play,
   Globe,
   ExternalLink,
   Edit3,
   FileText
 } from 'lucide-react';
+import { newsroomFetch, sendJson, shrinkPhoto, uploadPhoto } from '@/lib/newsroom';
 import { MediaItem } from '@/lib/types';
 
 export default function AdminMediaUploadPage() {
-  const [mediaType, setMediaType] = useState<'image' | 'video' | 'audio'>('image');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [filePreview, setFilePreview] = useState<string | null>(null);
-  const [fileSizeText, setFileSizeText] = useState<string>('');
+  // The chosen photo, already shrunk, with a preview address.
+  const [photo, setPhoto] = useState<{ blob: Blob; name: string; preview: string } | null>(null);
   const [uploadedList, setUploadedList] = useState<MediaItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -44,197 +43,92 @@ export default function AdminMediaUploadPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load from localStorage & sync with server on mount
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('aalam_media_uploads');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setUploadedList(parsed);
-        }
-      }
-    } catch (e) {
-      console.warn('Could not read saved media from localStorage', e);
-    }
-
-    fetch('/api/media')
-      .then(res => res.ok ? res.json() : [])
-      .then((data: MediaItem[]) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setUploadedList(prev => {
-            const map = new Map<string, MediaItem>();
-            data.forEach(item => map.set(item.id, item));
-            prev.forEach(item => {
-              if (!map.has(item.id)) map.set(item.id, item);
-            });
-            const merged = Array.from(map.values());
-            try {
-              localStorage.setItem('aalam_media_uploads', JSON.stringify(merged));
-            } catch (e) {}
-            return merged;
-          });
-        }
-      })
-      .catch(() => {});
+    newsroomFetch<MediaItem[]>('/api/media')
+      .then(setUploadedList)
+      .catch(err => setError(err.message))
+      .finally(() => setLoading(false));
   }, []);
 
-  const saveToStorage = (newList: MediaItem[]) => {
-    setUploadedList(newList);
+  const formatBytes = (bytes: number) =>
+    bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+  const choosePhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
     try {
-      localStorage.setItem('aalam_media_uploads', JSON.stringify(newList));
-    } catch (e) {
-      console.warn('Could not persist to localStorage', e);
-    }
-  };
-
-  const formatBytes = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  const handleFileChange = (file: File) => {
-    setSelectedFile(file);
-    setFileSizeText(formatBytes(file.size));
-    
-    // Auto-fill title with clean file name if title is empty
-    if (!title.trim()) {
-      const cleanName = file.name.replace(/\.[^/.]+$/, '');
-      setTitle(cleanName);
-    }
-
-    // Auto-detect media type
-    if (file.type.startsWith('image/')) {
-      setMediaType('image');
-    } else if (file.type.startsWith('video/')) {
-      setMediaType('video');
-    } else if (file.type.startsWith('audio/')) {
-      setMediaType('audio');
-    }
-
-    // Generate preview
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setFilePreview(e.target?.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleNativeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      handleFileChange(e.target.files[0]);
+      const blob = await shrinkPhoto(file);
+      setPhoto({ blob, name: file.name, preview: URL.createObjectURL(blob) });
+      if (!title.trim()) setTitle(file.name.replace(/\.[^/.]+$/, ''));
+    } catch (err: any) {
+      setError(err.message);
     }
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileChange(e.dataTransfer.files[0]);
+    choosePhoto(e.dataTransfer.files?.[0]);
+  };
+
+  const handleUploadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!photo) {
+      setError('Dura suuraa filadhaa (Please choose a photo first).');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const url = await uploadPhoto(photo.blob);
+      const saved = await sendJson<MediaItem>('/api/media', 'POST', {
+        title, description, url, fileName: photo.name, size: formatBytes(photo.blob.size)
+      });
+      setUploadedList(list => [saved, ...list]);
+      setTitle('');
+      setDescription('');
+      setPhoto(null);
+      setUploadSuccess(true);
+      setTimeout(() => setUploadSuccess(false), 6000);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-  };
-
-  const handleUploadSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-
-    const newItem: MediaItem = {
-      id: 'media-' + Date.now(),
-      title: title.trim(),
-      description: description.trim(),
-      fileName: selectedFile?.name || `${title.toLowerCase().replace(/\s+/g, '-')}.${mediaType === 'image' ? 'jpg' : mediaType === 'video' ? 'mp4' : 'mp3'}`,
-      type: mediaType,
-      size: fileSizeText || '1.2 MB',
-      url: filePreview || `/uploads/${title.toLowerCase().replace(/\s+/g, '-')}`,
-      createdAt: new Date().toISOString(),
-      published: true // Published online with full description!
-    };
-
-    const updated = [newItem, ...uploadedList];
-    saveToStorage(updated);
-
-    // Sync to server API
-    fetch('/api/media', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newItem)
-    }).catch(() => {});
-
-    // Reset form
-    setTitle('');
-    setDescription('');
-    setSelectedFile(null);
-    setFilePreview(null);
-    setFileSizeText('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
-
-    setUploadSuccess(true);
-    setTimeout(() => setUploadSuccess(false), 4000);
+  // Changes one saved photo; the list only changes once the website has saved it.
+  const change = async (id: string, changes: Partial<MediaItem>): Promise<boolean> => {
+    setError(null);
+    try {
+      const saved = await sendJson<MediaItem>('/api/media', 'PATCH', { id, ...changes });
+      setUploadedList(list => list.map(item => (item.id === id ? saved : item)));
+      return true;
+    } catch (err: any) {
+      setError(err.message);
+      return false;
+    }
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem) return;
-
     setIsSavingEdit(true);
-    const updated = uploadedList.map(m => {
-      if (m.id === editingItem.id) {
-        return {
-          ...m,
-          title: editTitle.trim(),
-          description: editDesc.trim()
-        };
-      }
-      return m;
-    });
-
-    saveToStorage(updated);
-
-    try {
-      await fetch('/api/media', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: editingItem.id,
-          title: editTitle.trim(),
-          description: editDesc.trim()
-        })
-      });
-    } catch (e) {}
-
+    await change(editingItem.id, { title: editTitle.trim(), description: editDesc.trim() });
     setIsSavingEdit(false);
     setEditingItem(null);
   };
 
-  const handleDelete = (id: string) => {
-    const updated = uploadedList.filter(m => m.id !== id);
-    saveToStorage(updated);
+  const togglePublish = (item: MediaItem) => change(item.id, { published: item.published === false });
+
+  const handleDelete = async (id: string) => {
     setDeleteTargetId(null);
-
-    // Sync deletion to server API
-    fetch(`/api/media?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE'
-    }).catch(() => {});
-  };
-
-  const togglePublish = (id: string) => {
-    const item = uploadedList.find(m => m.id === id);
-    if (!item) return;
-    const newStatus = item.published === false ? true : false;
-    const updated = uploadedList.map(m => m.id === id ? { ...m, published: newStatus } : m);
-    saveToStorage(updated);
-
-    fetch('/api/media', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, published: newStatus })
-    }).catch(() => {});
+    setError(null);
+    try {
+      await newsroomFetch(`/api/media?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      setUploadedList(list => list.filter(item => item.id !== id));
+    } catch (err: any) {
+      setError(err.message);
+    }
   };
 
   const copyUrl = (id: string, url: string) => {
@@ -243,10 +137,7 @@ export default function AdminMediaUploadPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const openPicker = (forcedType?: 'image' | 'video' | 'audio') => {
-    if (forcedType) setMediaType(forcedType);
-    fileInputRef.current?.click();
-  };
+  const openPicker = () => fileInputRef.current?.click();
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -275,7 +166,7 @@ export default function AdminMediaUploadPage() {
           </Link>
           <button
             type="button"
-            onClick={() => openPicker('image')}
+            onClick={openPicker}
             className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-xl text-xs transition shadow active:scale-95"
           >
             <ImageIcon className="w-4 h-4" />
@@ -306,32 +197,17 @@ export default function AdminMediaUploadPage() {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,video/*,audio/*"
-        onChange={handleNativeInput}
+        accept="image/*"
+        onChange={e => { choosePhoto(e.target.files?.[0]); e.target.value = ''; }}
         className="hidden"
       />
 
       {/* Upload Panel */}
       <form onSubmit={handleUploadSubmit} className="p-6 sm:p-8 rounded-3xl bg-gray-950 border border-gray-800 space-y-5 shadow-2xl">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+          <div className="sm:col-span-2">
             <label className="block text-xs font-bold text-gray-300 mb-1.5">
-              Gosa Faayilii (Media Type)
-            </label>
-            <select
-              value={mediaType}
-              onChange={(e) => setMediaType(e.target.value as any)}
-              className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium"
-            >
-              <option value="image">Suuraa (Direct Image Upload - JPG, PNG, WEBP)</option>
-              <option value="video">Viidiyoo (Direct Video Upload - MP4, WebM)</option>
-              <option value="audio">Sagalee (Direct Audio Upload - MP3, WAV)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-300 mb-1.5">
-              Mata-Duree Faayilii (Title / Name)
+              Mata-Duree Suuraa (Title)
             </label>
             <input
               type="text"
@@ -339,7 +215,7 @@ export default function AdminMediaUploadPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Fkn: Suuraa Istaadiyoo Aalam Media Adaamaa..."
-              className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium"
+              className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-base text-white focus:outline-none focus:border-emerald-500 font-medium"
             />
           </div>
 
@@ -357,7 +233,7 @@ export default function AdminMediaUploadPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ibsa suuraa kanaa gadi-fageenyaan ofii keessanii barreessaa (fkn: bakka, yeroo, sagantaa, eebba Aalam Media magaalaa Adaamaa, ykn ergaa suuraan kun dabarsu)..."
-              className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium leading-relaxed placeholder-gray-600"
+              className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3.5 py-2.5 text-base text-white focus:outline-none focus:border-emerald-500 font-medium leading-relaxed placeholder-gray-600"
             />
             <span className="text-[10px] text-gray-500 mt-1 block font-mono">
               * Ibsi kun suuraa kana cinaatti fuula /gallery fi fuula duraa irratti ifatti mul'ata.
@@ -367,9 +243,9 @@ export default function AdminMediaUploadPage() {
 
         {/* Interactive Click & Drag Dropzone */}
         <div
-          onClick={() => openPicker()}
+          onClick={openPicker}
           onDrop={handleDrop}
-          onDragOver={handleDragOver}
+          onDragOver={e => e.preventDefault()}
           className="border-2 border-dashed border-emerald-600/40 hover:border-emerald-500 bg-emerald-950/10 hover:bg-emerald-950/20 rounded-2xl p-7 text-center cursor-pointer transition space-y-3 group"
         >
           <div className="w-12 h-12 rounded-2xl bg-emerald-600/10 border border-emerald-600/30 flex items-center justify-center text-emerald-400 mx-auto group-hover:scale-110 transition shadow">
@@ -385,61 +261,23 @@ export default function AdminMediaUploadPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <span className="text-[10px] font-mono font-bold bg-gray-900 border border-gray-800 text-gray-300 px-2.5 py-0.5 rounded-md">
-              JPG, PNG, WEBP
-            </span>
-            <span className="text-[10px] font-mono font-bold bg-gray-900 border border-gray-800 text-gray-300 px-2.5 py-0.5 rounded-md">
-              MP4, MOV, WebM
-            </span>
-            <span className="text-[10px] font-mono font-bold bg-gray-900 border border-gray-800 text-gray-300 px-2.5 py-0.5 rounded-md">
-              MP3, WAV
-            </span>
-            <span className="text-[10px] font-mono text-emerald-400 font-bold">
-              Battalumatti Maxxanfama (Instant Live)
-            </span>
-          </div>
+          <p className="text-sm text-gray-400">
+            JPG, PNG, WebP. Viidiyoo fi sagaleef YouTube fayyadamaa (For video and audio, use YouTube).
+          </p>
         </div>
 
-        {/* File Preview Box (When a file is picked) */}
-        {selectedFile && (
-          <div className="p-4 rounded-2xl bg-gray-900 border border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3 overflow-hidden w-full sm:w-auto">
-              {filePreview && mediaType === 'image' && (
-                <img
-                  src={filePreview}
-                  alt="Preview"
-                  className="w-16 h-14 rounded-xl object-cover border border-emerald-600/50 shrink-0"
-                />
-              )}
-              {mediaType === 'video' && (
-                <div className="w-16 h-14 rounded-xl bg-gray-950 border border-emerald-600/50 flex items-center justify-center text-emerald-400 shrink-0">
-                  <Video className="w-6 h-6" />
-                </div>
-              )}
-              {mediaType === 'audio' && (
-                <div className="w-16 h-14 rounded-xl bg-gray-950 border border-emerald-600/50 flex items-center justify-center text-blue-400 shrink-0">
-                  <Radio className="w-6 h-6" />
-                </div>
-              )}
-              <div className="overflow-hidden">
-                <span className="text-xs font-bold text-white block truncate">
-                  {selectedFile.name}
-                </span>
-                <span className="text-[11px] font-mono text-emerald-400">
-                  {fileSizeText} · {selectedFile.type || mediaType}
-                </span>
+        {photo && (
+          <div className="p-4 rounded-2xl bg-gray-900 border border-gray-800 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src={photo.preview} alt="" className="w-16 h-14 rounded-xl object-cover border border-emerald-600/50 shrink-0" />
+              <div className="min-w-0">
+                <span className="text-sm font-bold text-white block truncate">{photo.name}</span>
+                <span className="text-xs text-emerald-400">{formatBytes(photo.blob.size)}</span>
               </div>
             </div>
-
             <button
               type="button"
-              onClick={() => {
-                setSelectedFile(null);
-                setFilePreview(null);
-                setFileSizeText('');
-                if (fileInputRef.current) fileInputRef.current.value = '';
-              }}
+              onClick={() => setPhoto(null)}
               className="px-3 py-1.5 rounded-lg bg-gray-950 hover:bg-red-950 text-gray-400 hover:text-red-300 text-xs font-bold border border-gray-800 transition shrink-0"
             >
               Haquu (Cancel)
@@ -447,12 +285,17 @@ export default function AdminMediaUploadPage() {
           </div>
         )}
 
+        {error && (
+          <div role="alert" className="p-4 rounded-xl bg-red-950/80 border border-red-800 text-red-300 text-sm font-bold">{error}</div>
+        )}
+
         <button
           type="submit"
-          className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs sm:text-sm transition shadow-lg active:scale-[0.99] flex items-center justify-center gap-2"
+          disabled={saving}
+          className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <FileCheck className="w-4 h-4" />
-          <span>Ol Fe'i & Ibsa Isaa Waliin Maxxansi (Publish with Custom Description)</span>
+          <span>{saving ? 'Maxxanfamaa jira...' : 'Suuraa Maxxansi (Publish Photo)'}</span>
         </button>
       </form>
 
@@ -586,7 +429,7 @@ export default function AdminMediaUploadPage() {
                 {/* Publish / Unpublish Toggle */}
                 <button
                   type="button"
-                  onClick={() => togglePublish(m.id)}
+                  onClick={() => togglePublish(m)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono transition border ${
                     m.published !== false 
                       ? 'bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border-emerald-800' 
@@ -662,7 +505,7 @@ export default function AdminMediaUploadPage() {
           ))}
 
           {/* Clean 0-State */}
-          {uploadedList.length === 0 && (
+          {!loading && uploadedList.length === 0 && (
             <div className="py-12 text-center space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-gray-900 border border-gray-800 flex items-center justify-center text-gray-500 mx-auto">
                 <UploadCloud className="w-6 h-6" />
@@ -671,7 +514,7 @@ export default function AdminMediaUploadPage() {
                 Kuusaa qulqulluu (0 faayilii). Faayiliin tokkollee sarvarii irratti hin jiru.
               </p>
               <p className="text-[11px] text-gray-600">
-                Suuraa, viidiyoo, ykn sagalee ol fe'uuf qabduu olitti jiru cuqaasaa.
+                Suuraa ol fe'uuf qabduu olitti jiru cuqaasaa.
               </p>
             </div>
           )}
@@ -712,7 +555,7 @@ export default function AdminMediaUploadPage() {
                   required
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium"
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-base text-white focus:outline-none focus:border-emerald-500 font-medium"
                 />
               </div>
 
@@ -725,7 +568,7 @@ export default function AdminMediaUploadPage() {
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
                   placeholder="Ibsa suuraa kanaa gadi-fageenyaan barreessaa..."
-                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium leading-relaxed"
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-base text-white focus:outline-none focus:border-emerald-500 font-medium leading-relaxed"
                 />
               </div>
 

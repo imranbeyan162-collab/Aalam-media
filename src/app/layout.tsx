@@ -5,6 +5,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.aalammedia.com'),
   title: 'Aalam Media — Addunyaa Islaamummaan Miidhagde',
   description: 'The official news and Islamic education media platform of Aalam Media, based in Adama, Oromia, Ethiopia. Founded by Misbah Sheikh Husein.',
   keywords: ['Aalam Media', 'Oromia News', 'Islamic Media', 'Adama', 'Afaan Oromoo', 'Ulamaa', 'Barnoota Islaamaa'],

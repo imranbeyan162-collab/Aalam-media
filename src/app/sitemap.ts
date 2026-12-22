@@ -1,10 +1,13 @@
 import { MetadataRoute } from 'next';
-import { initialArticles } from '@/lib/data/seed';
+import { listContent } from '@/lib/content';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://aalammedia.com';
+export const revalidate = 86400;
 
-  const articleEntries: MetadataRoute.Sitemap = initialArticles.map((art) => ({
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = 'https://www.aalammedia.com';
+  const articles = await listContent('article');
+
+  const articleEntries: MetadataRoute.Sitemap = articles.map((art) => ({
     url: `${baseUrl}/news/${art.slug}`,
     lastModified: new Date(art.updatedAt),
     changeFrequency: 'daily',

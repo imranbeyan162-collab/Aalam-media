@@ -9,6 +9,8 @@ export function getSql(): postgres.Sql | null {
   if (!url) return null;
   // Neon's pooled address shares connections between requests, so prepared statements are
   // turned off and each server copy keeps at most two connections, as Neon advises.
-  client ??= postgres(url, { prepare: false, max: 2, idle_timeout: 20, connect_timeout: 10 });
+  // After a failed connection it tries again within a second; the library's own wait grows to 20.
+  const backoff = (retries: number) => Math.min(3 ** retries / 100, 1);
+  client ??= postgres(url, { prepare: false, max: 2, idle_timeout: 20, connect_timeout: 10, backoff });
   return client;
 }

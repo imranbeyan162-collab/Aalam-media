@@ -1,11 +1,19 @@
 import { NextResponse } from 'next/server';
-import { checkLogin, endSession, isLoginConfigured, startSession } from '@/lib/auth';
+import { checkLogin, endSession, isLoginConfigured, startSession, UNREACHABLE } from '@/lib/auth';
 import { takePasswordAttempt, tooManyAttemptsMessage } from '@/lib/attemptLimit';
 
 const MAX_INPUT_LENGTH = 200;
 
-// Log in
 export async function POST(req: Request) {
+  try {
+    return await logIn(req);
+  } catch (err) {
+    console.error('Login failed:', err);
+    return NextResponse.json({ error: UNREACHABLE }, { status: 503 });
+  }
+}
+
+async function logIn(req: Request) {
   if (!(await isLoginConfigured())) {
     console.error('Admin login is not set up: the ADMIN_* environment variables are missing (see README).');
     return NextResponse.json({ error: 'Seensi hin qophoofne (Login is not set up yet).' }, { status: 503 });

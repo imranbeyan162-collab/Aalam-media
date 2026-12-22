@@ -90,9 +90,17 @@ export async function getSession(): Promise<AdminSession | null> {
   return { accountId: account.id, username: account.username, role: account.role, expiresAt };
 }
 
+export const UNREACHABLE = "Kuusaan deetaa yeroof hin argamne. Daqiiqaa muraasa booda irra deebi'aa yaalaa (The database cannot be reached right now. Try again in a few minutes).";
+
 /** Call first in every protected API handler: `const denied = await denyUnless('SUPER_ADMIN'); if (denied) return denied;` */
 export async function denyUnless(...allowed: AdminRole[]): Promise<NextResponse | null> {
-  const session = await getSession();
+  let session: AdminSession | null;
+  try {
+    session = await getSession();
+  } catch (err) {
+    console.error('Could not check the login:', err);
+    return NextResponse.json({ error: UNREACHABLE }, { status: 503 });
+  }
   if (!session) {
     return NextResponse.json({ error: 'Maaloo dura seenaa (Please log in).' }, { status: 401 });
   }

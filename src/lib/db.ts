@@ -1,38 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { 
-  initialArticles, 
-  initialBreakingNews, 
-  initialScholars, 
-  initialPodcasts, 
-  initialVideos, 
-  initialAudios, 
-  initialAlbums, 
-  initialHegere, 
-  initialAds, 
-  initialMembers, 
-  initialErrorReports,
-  initialEducationLessons
-} from './data/seed';
-import { Article, MemberRecord, Advertisement, ErrorReport, CommentItem, MediaItem, EducationLesson } from './types';
+import { initialErrorReports, initialMembers } from './data/seed';
+import { ErrorReport, MemberRecord } from './types';
 
+// Membership sign-ups and error reports still use a file, which Vercel does not keep.
+// Stories, lessons and photos are in the database (content.ts).
 export interface DatabaseSchema {
-  articles: Article[];
-  breakingNews: typeof initialBreakingNews;
-  breakingTickerActive: boolean;
-  scholars: typeof initialScholars;
-  podcasts: typeof initialPodcasts;
-  videos: typeof initialVideos;
-  audios: typeof initialAudios;
-  albums: typeof initialAlbums;
-  hegere: typeof initialHegere;
-  ads: Advertisement[];
   members: MemberRecord[];
   errorReports: ErrorReport[];
-  comments: CommentItem[];
-  subscribers: { email: string; date: string }[];
-  mediaUploads: MediaItem[];
-  educationLessons: EducationLesson[];
 }
 
 let dbInstance: DatabaseSchema | null = null;
@@ -48,41 +23,10 @@ function initDb(): DatabaseSchema {
       return dbInstance!;
     }
   } catch (err) {
-    console.warn('Could not read db.json, initializing with default seed data:', err);
+    console.warn('Could not read db.json, starting empty:', err);
   }
 
-  dbInstance = {
-    articles: initialArticles,
-    breakingNews: initialBreakingNews,
-    breakingTickerActive: true,
-    scholars: initialScholars,
-    podcasts: initialPodcasts,
-    videos: initialVideos,
-    audios: initialAudios,
-    albums: initialAlbums,
-    hegere: initialHegere,
-    ads: initialAds,
-    members: initialMembers,
-    errorReports: initialErrorReports,
-    comments: [
-      {
-        id: 'com-1',
-        articleId: 'art-1',
-        name: 'Mustafa Hassan',
-        email: 'mustafa@example.com',
-        content: 'Baga gammaddan! Aalam Mediaf carraa gaarii hawwina.',
-        createdAt: '2026-09-15T10:12:00Z',
-        isApproved: true
-      }
-    ],
-    subscribers: [
-      { email: 'reader1@example.com', date: '2026-09-14' },
-      { email: 'member@aalammedia.com', date: '2026-09-15' }
-    ],
-    mediaUploads: [],
-    educationLessons: initialEducationLessons
-  };
-
+  dbInstance = { members: initialMembers, errorReports: initialErrorReports };
   saveDb();
   return dbInstance;
 }

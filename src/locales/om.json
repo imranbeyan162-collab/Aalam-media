@@ -95,6 +95,10 @@
     "notFound": "Barruun kun hin argamne.",
     "backToNews": "Gara Oduutti Deebi'i"
   },
+  "error": {
+    "page": "Fuulli kun yeroo ammaa banamuu hin danda'u. Daqiiqaa muraasa booda irra deebi'aa yaalaa.",
+    "retry": "Irra deebi'ii yaali"
+  },
   "member": {
     "title": "Maatii Aalam Media Ta'aa",
     "subtitle": "Miidiyaa dhugaa fi ammayyaa ta'e cinaa dhaabbachuun maatii keenyatti dabalamaa.",

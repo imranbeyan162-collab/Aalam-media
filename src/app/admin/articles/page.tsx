@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useArticles } from '@/lib/articlesStore';
+import { useNewsroomStories } from '@/lib/newsroom';
 import { Article } from '@/lib/types';
 import { 
   PlusCircle, 
@@ -10,13 +10,13 @@ import {
   Eye, 
   CheckCircle, 
   AlertTriangle, 
-  RotateCcw,
   Sparkles,
-  ExternalLink
+  ExternalLink,
+  Pencil
 } from 'lucide-react';
 
 export default function AdminArticlesPage() {
-  const { articles, deleteArticle, updateArticleStatus, resetToDefaults } = useArticles();
+  const { stories: articles, loading, error, removeStory, setStatus } = useNewsroomStories();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [articleToDelete, setArticleToDelete] = useState<Article | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
@@ -25,11 +25,12 @@ export default function AdminArticlesPage() {
     ? articles
     : articles.filter(a => a.status === statusFilter);
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!articleToDelete) return;
-    deleteArticle(articleToDelete.id);
-    setFeedbackMessage(`Oduun "${articleToDelete.headline}" milkaa'inaan haqameera.`);
+    const deleted = await removeStory(articleToDelete.id);
     setArticleToDelete(null);
+    if (!deleted) return;
+    setFeedbackMessage(`Oduun "${articleToDelete.headline}" milkaa'inaan haqameera.`);
     setTimeout(() => setFeedbackMessage(null), 4000);
   };
 
@@ -59,6 +60,10 @@ export default function AdminArticlesPage() {
           </Link>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="p-4 rounded-xl bg-red-950/80 border border-red-800 text-red-300 text-sm font-bold">{error}</div>
+      )}
 
       {/* SUCCESS NOTIFICATION */}
       {feedbackMessage && (
@@ -113,7 +118,7 @@ export default function AdminArticlesPage() {
 
       {/* Filter Tabs & Stats */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 pb-3 text-xs">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {['ALL', 'PUBLISHED', 'EDITOR_REVIEW', 'DRAFT'].map((st) => (
             <button
               key={st}
@@ -125,23 +130,11 @@ export default function AdminArticlesPage() {
           ))}
         </div>
 
-        <button
-          onClick={() => {
-            if (confirm('Oduuwwan gara qophii jalqabaatti (default seed) deebisuu barbaadduu?')) {
-              resetToDefaults();
-              setFeedbackMessage('Oduun hundi gara qophii jalqabaatti deebi\'eera.');
-            }
-          }}
-          className="text-[11px] font-mono text-gray-400 hover:text-amber-400 flex items-center gap-1 transition"
-          title="Reset to default seed data"
-        >
-          <RotateCcw className="w-3 h-3" />
-          <span>Gara Jalqabaatti Deebisi</span>
-        </button>
       </div>
 
       {/* Empty State */}
-      {filtered.length === 0 && (
+      {loading && <p className="p-12 text-center text-sm text-gray-400">Fe'amaa jira... (Loading)</p>}
+      {!loading && !error && filtered.length === 0 && (
         <div className="p-12 text-center rounded-2xl bg-gray-950 border border-gray-800 space-y-3">
           <p className="text-gray-400 text-sm">Barruun tokkollee hin jiru.</p>
           <Link
@@ -179,12 +172,20 @@ export default function AdminArticlesPage() {
                           className="w-12 h-9 rounded object-cover border border-gray-800 shrink-0"
                         />
                         <div className="max-w-md">
-                          <span className="font-bold text-white block line-clamp-1 hover:text-emerald-400 transition">
+                          <Link href={`/admin/articles/${art.id}`} className="font-bold text-white block line-clamp-1 hover:text-emerald-400 transition">
                             {art.headline}
-                          </span>
+                          </Link>
                           <span className="text-[11px] text-gray-500 font-mono">
                             {new Date(art.publishedAt).toLocaleDateString()} · {art.slug}
                           </span>
+                          {/* On a phone the actions are off to the side, so Edit is also here */}
+                          <Link
+                            href={`/admin/articles/${art.id}`}
+                            className="md:hidden mt-2 w-fit min-h-10 px-3 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg bg-gray-800 text-emerald-300 text-xs font-bold"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Sirreessi (Edit)</span>
+                          </Link>
                         </div>
                       </div>
                     </td>
@@ -205,27 +206,37 @@ export default function AdminArticlesPage() {
                     </td>
                     <td className="p-3.5 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
-                        {/* View link */}
                         <Link
-                          href={`/news/${art.slug}`}
-                          target="_blank"
-                          className="p-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white transition"
-                          title="View on site"
+                          href={`/admin/articles/${art.id}`}
+                          className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-emerald-300 text-[11px] font-bold transition"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
+                          <Pencil className="w-3 h-3" />
+                          <span>Sirreessi (Edit)</span>
                         </Link>
+
+                        {/* View link (drafts are not on the site) */}
+                        {art.status === 'PUBLISHED' && (
+                          <Link
+                            href={`/news/${art.slug}`}
+                            target="_blank"
+                            className="p-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white transition"
+                            title="View on site"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </Link>
+                        )}
 
                         {/* Status Toggle */}
                         {art.status !== 'PUBLISHED' ? (
                           <button
-                            onClick={() => updateArticleStatus(art.id, 'PUBLISHED')}
+                            onClick={() => setStatus(art.id, 'PUBLISHED')}
                             className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold transition"
                           >
                             Maxxansi
                           </button>
                         ) : (
                           <button
-                            onClick={() => updateArticleStatus(art.id, 'DRAFT')}
+                            onClick={() => setStatus(art.id, 'DRAFT')}
                             className="px-2 py-1 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-400 text-[11px] transition"
                             title="Unpublish to draft"
                           >
